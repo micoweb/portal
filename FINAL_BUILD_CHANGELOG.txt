@@ -1,0 +1,29 @@
+MICOMATE COMPLETE BUSINESS OS — BUILD v3
+========================================
+
+Confirmed user rules implemented in the frontend and central migration:
+- Profit basis: COD minus recipe component cost, delivery charge and other direct costs.
+- Worker commission: assigned orders, no Delivered-status wait; per-employee percentage of positive actual order profit.
+- Missing recipe / missing component cost: Profit Pending, no guessed commission.
+- Overtime: Admin can select hourly or fixed-session method, date, start/end time and rate/amount. Pending until approved.
+- Payroll: monthly base + worked-day pay + profit commission + approved overtime + bonus - deductions.
+- Employee profiles: individual commission %, monthly order target and business assignment (BC/TW/Both).
+- Worker portal: own assigned orders, target progress, attendance, overtime and salary history; cost details remain admin-only.
+- Finance: configurable default delivery charge for BC and TW, plus per-order delivery and other direct cost overrides in the order assignment form.
+- Salary payment: atomic RPC creates one Worker Salary expense and locks paid payroll records.
+- Mobile: payroll tables scroll safely on small screens, forms and stat cards reflow for mobile.
+
+Files updated: app.js, styles.css, SUPABASE_SCHEMA.sql, README.txt.
+New file: FINAL_PAYROLL_MIGRATION.sql.
+
+Validation performed: JavaScript syntax (`node --check`), HTML parser check, ZIP integrity check. No live Supabase login, SQL execution, Edge Function deployment or RLS integration test was possible in this environment.
+
+
+FINAL WORKER PAYMENTS UPDATE
+- Admin can generate printable paysheets and record salary payments with a required bank receipt.
+- Payment status changes to Paid only through a receipt-backed atomic database function; one linked Worker Salary expense is created.
+- Workers can view only their own paysheets, paid status and private bank receipts.
+- Worker UI no longer displays actual business profit or profit-pending counts.
+- Database privileges remove worker access to internal commission percentages and payroll profit fields; admin reads those fields through an admin-checked RPC.
+- Workers can enter/update waybills only for orders assigned to their own employee profile; worker assignment is stored independently from Excel description text.
+- Added FINAL_WORKER_PAYMENTS_MIGRATION.sql and deployment checklist.

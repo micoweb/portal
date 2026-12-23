@@ -1,0 +1,27 @@
+MICOMATE REDESIGN — CHANGE SUMMARY
+
+Included:
+1. Dark premium visual theme.
+2. Compact icon navigation on desktop; hover expands it; mobile navigation opens as a full drawer.
+3. Responsive layouts for mobile/tablet/desktop.
+4. Monthly order count KPI.
+5. Monthly order volume graph.
+6. Daily order count graph for the current month.
+7. Existing monthly sales, expense and estimated profit charts restyled.
+8. Attendance save validation fixed: generic name/category validation no longer blocks attendance records.
+9. Return courier charge field added to the Record Return form.
+10. SQL trigger migration records non-zero return charges in mimo_expenses automatically.
+11. README recipe-matching documentation corrected to match current code (COD price matching for Books Corner; worker code extracted from Description).
+
+DEPLOY:
+- Replace the four frontend files together: index.html, styles.css, app.js, config.js.
+- Run REDESIGN_MIGRATION.sql in MICOMATE CENTRAL Supabase only before using return charge.
+- Back up database first.
+- Do not run central schema/migrations in Books Corner or Tecwise projects.
+
+NOT YET COMPLETE / NEEDS LIVE ORDER WORKFLOW:
+- Payroll payment UI and salary ledger.
+- Per-business configurable delivery charge settings.
+- Auto income from completed/delivered orders, net of delivery charge.
+The current mimo_orders table has no status or delivery-charge field, so these cannot be safely enabled by guessing. The actual courier/order completion workflow must define the status source and delivery fee storage before Finance can calculate audited income.
+- Edge Function deployment and live Supabase permissions cannot be tested from this offline build.

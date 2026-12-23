@@ -1,0 +1,63 @@
+MICOMATE DEPLOY CHECKLIST
+=========================
+
+BEFORE SQL
+[ ] Confirm this is the MICOMATE CENTRAL Supabase project.
+[ ] Back up the database.
+[ ] Confirm the admin Auth UUID in SUPABASE_SCHEMA.sql is the correct current owner UUID.
+
+DATABASE
+[ ] Run SUPABASE_SCHEMA.sql in MICOMATE central only.
+[ ] Confirm bc_stock_items and bc_stock_movements exist.
+[ ] Confirm mimo_package_recipes.image_url and mimo_recipe_items.stock_item_id exist.
+[ ] Confirm the recipe-images and stock-images buckets exist.
+
+WORKER LOGIN
+[ ] Enable Phone provider in Supabase Auth.
+[ ] Set Edge Function secrets SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
+[ ] Deploy supabase/functions/create-worker-account.
+[ ] Create a test employee with phone in E.164 format (+94...).
+[ ] Create test worker login from Employees and sign in from a private browser window.
+[ ] Confirm the worker sees only their own assigned orders.
+
+FRONTEND
+[ ] Upload index.html, styles.css, app.js, config.js to HTTPS hosting.
+[ ] Sign in as admin.
+[ ] Add a BC stock item and verify it appears in Package Recipe item dropdown.
+[ ] Create a recipe with image; verify it appears in the recipe card.
+[ ] Import one test Excel row with exact recipe name/code or full item-name/quantity combination.
+[ ] Confirm unmatched/ambiguous orders remain unassigned and no stock changes on assignment.
+[ ] Manually add an order and delete a test order.
+[ ] Record a return and confirm there is no Product field.
+[ ] Quick-restock a test BC stock item with unit cost and confirm Expenses shows the purchase.
+[ ] Confirm monthly charts show records from the database.
+[ ] Test mobile width and all quick actions.
+
+IMPORTANT
+The generated package is not connected to your live Supabase environment here. The SQL and Edge Function must be deployed by you and tested against the live project before production use.
+
+FINAL v3 PAYROLL / OVERTIME UPDATE
+[ ] Back up MICOMATE CENTRAL database.
+[ ] If not already applied, run REDESIGN_MIGRATION.sql in MICOMATE CENTRAL.
+[ ] Run PAYROLL_MIGRATION.sql in MICOMATE CENTRAL.
+[ ] Run FINAL_PAYROLL_MIGRATION.sql in MICOMATE CENTRAL.
+[ ] Deploy app.js, styles.css, index.html and config.js together.
+[ ] Finance → Delivery charge settings: set real BC and TW delivery charges (both default to zero until configured).
+[ ] Check recipe item unit costs before payroll generation.
+[ ] Test employee profile, worker login, assigned order count, profit pending, commission, hourly overtime, fixed overtime, approval and one salary payment.
+[ ] Deploy `create-worker-account` Edge Function and configure secrets in the central project if worker login still shows Edge Function request error.
+
+
+FINAL WORKER PAYMENTS / PRIVACY / WAYBILL UPDATE
+[ ] Back up MICOMATE CENTRAL database.
+[ ] Run FINAL_WORKER_PAYMENTS_MIGRATION.sql after FINAL_PAYROLL_MIGRATION.sql.
+[ ] Confirm the private payroll-receipts storage bucket exists and is NOT public.
+[ ] Confirm worker profile query cannot read commission_rate.
+[ ] Confirm worker payroll view cannot read actual_profit, commission_rate or profit_pending_count.
+[ ] As admin, generate a paysheet, record a bank payment with a receipt, and confirm Finance gets one Worker Salary expense.
+[ ] As the worker, confirm the paysheet, Paid status and own bank receipt are visible; test that another worker's receipt is inaccessible.
+[ ] As the worker, enter a waybill for an assigned order; confirm it updates the order and another worker's order is rejected.
+[ ] Confirm an order assigned via the structured worker assignment works without a worker code in the Excel description.
+[ ] Test PDF print / Save as PDF from both Admin Payroll and Worker Portal.
+
+PAYMENT RULE: Do not use the legacy mimo_pay_worker_salary RPC. The final migration revokes it; use the receipt-backed Record payment action.
