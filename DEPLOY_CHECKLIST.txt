@@ -13,12 +13,12 @@ DATABASE
 [ ] Confirm the recipe-images and stock-images buckets exist.
 
 WORKER LOGIN
-[ ] Enable Phone provider in Supabase Auth.
+[ ] Enable Email provider and disable Phone provider in Supabase Auth. Worker login uses email + password only; no SMS / OTP / Twilio is required.
 [ ] Set Edge Function secrets SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
 [ ] Deploy supabase/functions/create-worker-account.
-[ ] Create a test employee with phone in E.164 format (+94...).
-[ ] Create test worker login from Employees and sign in from a private browser window.
-[ ] Confirm the worker sees only their own assigned orders.
+[ ] Create a test employee and enter a unique worker email address in the Create login dialog. Keep phone as contact information only.
+[ ] Create test worker login from Employees and sign in with email + password from a private browser window.
+[ ] Confirm the worker sees only their own employee profile, attendance, payroll and assigned orders.
 
 FRONTEND
 [ ] Upload index.html, styles.css, app.js, config.js to HTTPS hosting.

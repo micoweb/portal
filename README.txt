@@ -18,7 +18,7 @@ WHAT WAS UPDATED
 - Overview charts show package sales based on assigned recipe selling prices, recorded cash expenses, and estimated net profit (recipe item cost + non-stock expenses deducted). Charts can filter All / Books Corner / Tecwise. This is an estimate, not audited accounting.
 - Select the business before importing courier Excel; manual orders also include a business selector. General/unattributed expenses remain in the combined view.
 - Top quick-action bar: Restock, Return, Manual Order, Worker Order and Expense.
-- Worker accounts can be created/reset from Employees. Workers sign in with their E.164 phone number and password and are limited by RLS to their own employee row and assigned orders.
+- Worker accounts can be created/reset from Employees using Email + Password. Phone remains an employee contact field only; no phone login, SMS, OTP or Twilio is required. Workers are limited by RLS to their own employee row and assigned orders.
 - Tecwise stock remains its existing website `products.stock` field. Books Corner central stock is `bc_stock_items` / `bc_stock_movements`.
 
 FILES
@@ -31,19 +31,20 @@ SETUP — IMPORTANT
 -----------------
 1. BACK UP your MICOMATE central database before applying the SQL.
 2. Open the MICOMATE central Supabase SQL Editor. Check that the project URL is `https://jrbojdigifgbxrgldbkt.supabase.co`.
-3. In SUPABASE_SCHEMA.sql, verify the owner Auth UUID `f75aa5ec-2279-46fb-a68f-feee01fbaf4a` is still the correct MICOMATE admin. If not, replace it with the correct admin Auth user UUID. Then run the SQL in MICOMATE central only. NEVER run it in Books Corner or Tecwise.
-4. In Supabase Dashboard → Authentication → Sign In / Providers, enable Phone authentication if it is not already enabled. Worker accounts use phone + password; the Edge Function confirms the phone after an admin creates the account.
-5. From the project folder, link the CLI: `supabase link --project-ref jrbojdigifgbxrgldbkt`.
-6. Set the Edge Function secrets in the MICOMATE project (Supabase Dashboard → Edge Functions → Secrets, or CLI):
+3. If this is an already-running MICOMATE project (as in the current deployment), do NOT rerun SUPABASE_SCHEMA.sql; proceed to the incremental migration in step 4. For a brand-new central project only, first review the owner Auth UUID in SUPABASE_SCHEMA.sql and confirm it belongs to the actual admin before running that full schema. Never run it in Books Corner or Tecwise.
+4. Run WORKER_EMAIL_LOGIN_MIGRATION.sql in the MICOMATE central SQL Editor. It adds the employee email column and the minimum service_role table privileges required by the Edge Function.
+5. In Supabase Dashboard → Authentication → Sign In / Providers, enable Email provider and disable Email confirmations (the Admin-created accounts are confirmed server-side). Disable Phone provider; no SMS / Twilio is used for worker login.
+6. From the project folder, link the CLI: `npx supabase link --project-ref jrbojdigifgbxrgldbkt`.
+7. Set/verify the Edge Function secrets in the MICOMATE project (Supabase Dashboard → Edge Functions → Secrets):
    - `SUPABASE_URL` = MICOMATE central project URL
    - `SUPABASE_ANON_KEY` = MICOMATE central publishable/anon key
    - `SUPABASE_SERVICE_ROLE_KEY` = MICOMATE central service-role secret (Edge Function secret ONLY; never place it in config.js or frontend files)
-7. Deploy the function: `supabase functions deploy create-worker-account`.
-8. Upload index.html, styles.css, app.js and config.js together to your HTTPS host (GitHub Pages is suitable).
-9. Sign in to MICOMATE with the existing central admin email/password. The browser config contains publishable keys only; database access is enforced by RLS.
-10. In Employees, add workers with phone numbers in international format, e.g. `+9477XXXXXXX`, then use Create login. Give the worker their phone and temporary password privately. They can sign in with phone + password.
-11. In Websites, sign in separately to Books Corner and/or Tecwise using the existing admin account if you need those catalogue connections. The external projects remain separate.
-12. Add Books Corner Stock Items before building Package Recipes. The `bc_stock_items` list is the recipe ingredient selector.
+8. Deploy the function from the project folder: `npx supabase functions deploy create-worker-account --project-ref jrbojdigifgbxrgldbkt --use-api`. The `--use-api` option avoids requiring local Docker.
+9. Upload index.html, styles.css, app.js and config.js together to your HTTPS host (GitHub Pages is suitable).
+10. Sign in to MICOMATE with the existing central admin email/password. The browser config contains publishable keys only; database access is enforced by RLS.
+11. In Employees, use Create login and enter each worker email plus a temporary password. The worker signs in using that email and password. Keep phone only as contact information.
+12. In Websites, sign in separately to Books Corner and/or Tecwise using the existing admin account if you need those catalogue connections. The external projects remain separate.
+13. Add Books Corner Stock Items before building Package Recipes. The `bc_stock_items` list is the recipe ingredient selector.
 
 STORAGE
 -------
@@ -58,7 +59,7 @@ The waybill is the duplicate/import key. Worker code is extracted from the descr
 SECURITY / PRODUCTION NOTES
 --------------------------
 - Never expose `service_role` or `sb_secret_` keys in config.js, GitHub, browser code or a ZIP deployed to the website.
-- The worker account Edge Function is the only component using the service-role secret, and that secret must be stored as a Supabase Edge Function secret.
+- The worker account Edge Function is the only component using the service-role secret, and that secret must be stored as a Supabase Edge Function secret. It reuses a legacy phone-auth worker account only when its old Auth phone matches that employee, then migrates it to the supplied email/password; unrelated accounts are not reassigned.
 - The owner UUID in the SQL must be checked before running.
 - Test with one sample worker and one test order before giving credentials to all workers.
 - The portal cannot be live-verified against your Supabase projects from this ZIP build environment. Apply the SQL, deploy the Edge Function and test using your actual account before treating it as production-ready.
@@ -119,8 +120,8 @@ WORKER LOGIN EDGE FUNCTION TROUBLESHOOTING
 If the portal says it failed to send a request to the Edge Function:
 - Confirm the function is deployed with the exact name `create-worker-account` to the CENTRAL MICOMATE Supabase project.
 - Confirm Edge Function secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are set in that same project. The service-role key must remain a server-side secret only.
-- Confirm Phone provider is enabled and the admin is active with role `admin` in `public.profiles`.
-- Use a valid Sri Lankan international number such as +9477XXXXXXX and a password of at least 8 characters.
+- Confirm Email provider is enabled, Phone provider is disabled, and the admin is active with role `admin` in `public.profiles`.
+- Use a valid worker email address and a password of at least 8 characters. The employee phone number is not used for login.
 - Open Edge Functions → create-worker-account → Logs and inspect the exact response. Network/CORS/deployment errors differ from authorization, missing-secret, and profile-link errors.
 - Never paste the service-role key into chat, frontend config, or source control.
 

@@ -299,13 +299,14 @@ async function uploadBCStockImage(oldUrl = null) {
         setBusy(true, 'Signing in…');
 
         try {
-            let loginId = $('#loginEmail').value.trim();
-            if (/^0\d{9}$/.test(loginId)) loginId = '+94' + loginId.slice(1);
-            if (/^94\d{9}$/.test(loginId)) loginId = '+' + loginId;
-            const credentials = loginId.startsWith('+')
-                ? { phone: loginId, password: $('#loginPassword').value }
-                : { email: loginId, password: $('#loginPassword').value };
-            const { data: d, error } = await central.auth.signInWithPassword(credentials);
+            const loginEmail = $('#loginEmail').value.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(loginEmail)) {
+                throw new Error('Enter a valid email address.');
+            }
+            const { data: d, error } = await central.auth.signInWithPassword({
+                email: loginEmail,
+                password: $('#loginPassword').value,
+            });
 
             if (error) throw error;
 
@@ -2356,8 +2357,8 @@ async function updateWebsiteStock(id, productId) {
         const withLogin=data.employees.filter(e=>e.auth_user_id).length;
         return `<div class="grid stats">${stat('Employees',data.employees.length,'All registered staff')}${stat('Active',active,'Currently active')}${stat('Worker logins',withLogin,'Accounts linked')}</div>
             <div class="toolbar"><button class="btn btn-primary" onclick="openForm('employee')">＋ Add employee</button></div>
-            ${table(['EMPLOYEE','WORKER CODE','PHONE','BUSINESS','MONTHLY BASE','PROFIT COMMISSION','TARGET / MONTH','STATUS','ACCOUNT'],data.employees.map(e=>`<tr>
-                <td class="strong">${esc(e.full_name)}<small class="muted">${esc(e.role||'Worker')}</small></td><td>${esc(e.worker_code||'—')}</td><td>${esc(e.phone||'—')}</td><td>${esc((e.business_code||'Both').toUpperCase())}</td><td>${money(e.monthly_salary)}</td><td>${Number(e.commission_rate||0)}%</td><td>${Number(e.monthly_order_target||0)}</td><td>${pill(e.active?'Active':'Inactive')}</td><td><button class="btn btn-light btn-sm" onclick="editWorkerRates('${e.id}')">Profile / Rates</button> <button class="btn btn-light btn-sm" onclick="createWorkerAccount('${e.id}')">${e.auth_user_id?'Manage login':'Create login'}</button></td></tr>`).join(''))}`;
+            ${table(['EMPLOYEE','WORKER CODE','PHONE','LOGIN EMAIL','BUSINESS','MONTHLY BASE','PROFIT COMMISSION','TARGET / MONTH','STATUS','ACCOUNT'],data.employees.map(e=>`<tr>
+                <td class="strong">${esc(e.full_name)}<small class="muted">${esc(e.role||'Worker')}</small></td><td>${esc(e.worker_code||'—')}</td><td>${esc(e.phone||'—')}</td><td>${esc(e.email||'—')}</td><td>${esc((e.business_code||'Both').toUpperCase())}</td><td>${money(e.monthly_salary)}</td><td>${Number(e.commission_rate||0)}%</td><td>${Number(e.monthly_order_target||0)}</td><td>${pill(e.active?'Active':'Inactive')}</td><td><button class="btn btn-light btn-sm" onclick="editWorkerRates('${e.id}')">Profile / Rates</button> <button class="btn btn-light btn-sm" onclick="createWorkerAccount('${e.id}')">${e.auth_user_id?'Manage login':'Create login'}</button></td></tr>`).join(''))}`;
     }
 
     function attendance() {
@@ -3437,8 +3438,37 @@ async function updateWebsiteStock(id, productId) {
         }
     }
 
-    async function createWorkerAccount(employeeId){const e=data.employees.find(x=>x.id===employeeId);if(!e)return toast('Worker not found.');if(!e.phone)return toast('Add worker phone number first.');$('#modalEyebrow').textContent='WORKER LOGIN';$('#modalTitle').textContent=`Create account · ${e.full_name}`;$('#modalBody').innerHTML=`<div class="notice">Use international phone format, e.g. +9477XXXXXXX. Worker signs in with phone and password.</div><div class="field"><label>PHONE NUMBER</label><input id="workerAccountPhone" value="${esc(e.phone)}"></div><div class="field"><label>TEMPORARY PASSWORD</label><input id="workerAccountPassword" type="password" minlength="8"></div><div class="modal-actions"><button class="btn btn-light" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="submitWorkerAccount('${e.id}')">Create / reset account</button></div>`;$('#modalBackdrop').classList.add('open');}
-    async function submitWorkerAccount(id){try{let phone=$('#workerAccountPhone').value.trim();const password=$('#workerAccountPassword').value;if(/^0\d{9}$/.test(phone))phone='+94'+phone.slice(1);if(/^94\d{9}$/.test(phone))phone='+'+phone;if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error('Enter international phone format, e.g. +9477XXXXXXX.');if(password.length<8)throw new Error('Password must be at least 8 characters.');const {data:r,error}=await central.functions.invoke('create-worker-account',{body:{employee_id:id,phone,password}});if(error)throw error;if(r?.error)throw new Error(r.error);closeModal();await refreshAll();toast('Worker account created. Share credentials privately.');}catch(e){toast('Worker account failed: '+e.message);}}
+    async function createWorkerAccount(employeeId){
+        const e=data.employees.find(x=>x.id===employeeId);
+        if(!e)return toast('Worker not found.');
+        $('#modalEyebrow').textContent='WORKER LOGIN';
+        $('#modalTitle').textContent=`Create account · ${e.full_name}`;
+        $('#modalBody').innerHTML=`
+            <div class="notice">Worker signs in using this email address and password. No phone login, SMS, OTP or Twilio account is required.</div>
+            <div class="field"><label>WORKER EMAIL ADDRESS</label><input id="workerAccountEmail" type="email" value="${esc(e.email||'')}" placeholder="worker@example.com" autocomplete="email" required></div>
+            <div class="field"><label>TEMPORARY PASSWORD</label><input id="workerAccountPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+            <div class="modal-actions"><button class="btn btn-light" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="submitWorkerAccount('${e.id}')">Create / reset account</button></div>`;
+        $('#modalBackdrop').classList.add('open');
+    }
+
+    async function submitWorkerAccount(id){
+        try{
+            const email=$('#workerAccountEmail').value.trim().toLowerCase();
+            const password=$('#workerAccountPassword').value;
+            if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))throw new Error('Enter a valid worker email address.');
+            if(password.length<8)throw new Error('Password must be at least 8 characters.');
+            const {data:r,error}=await central.functions.invoke('create-worker-account',{body:{employee_id:id,email,password}});
+            if(error){
+                let detail=error.message||'Edge Function request failed';
+                try{const ctx=error.context;if(ctx?.json){const body=await ctx.json();detail=body.details||body.error||detail;}}catch(_){}
+                throw new Error(detail);
+            }
+            if(r?.error)throw new Error(r.details||r.error);
+            closeModal();
+            await refreshAll();
+            toast('Worker account created. Worker can sign in using email and password.');
+        }catch(e){toast('Worker account failed: '+e.message);}
+    }
 
     function verifyWaybill() {
         const code = $('#workerCode').value.trim().toUpperCase();

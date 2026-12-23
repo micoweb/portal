@@ -1,0 +1,62 @@
+MICOMATE WORKER EMAIL LOGIN — DEPLOY CHECKLIST
+================================================
+
+IMPORTANT
+- Use only the MICOMATE CENTRAL Supabase project: jrbojdigifgbxrgldbkt.
+- Do not run this migration in Books Corner or Tecwise projects.
+- Back up the central database before SQL changes.
+- Never put SUPABASE_SERVICE_ROLE_KEY in config.js, app.js, index.html, GitHub Pages or any browser file.
+
+A. CENTRAL DATABASE (run once)
+1. Open MICOMATE Central Supabase → SQL Editor.
+2. Run WORKER_EMAIL_LOGIN_MIGRATION.sql.
+3. Confirm it succeeds. This adds public.mimo_employees.email, a normalized unique index, and service_role permissions for profiles and mimo_employees.
+
+B. AUTH PROVIDERS
+1. Authentication → Sign In / Providers.
+2. Email provider: ON.
+3. Confirm email: OFF (Admin-created users are confirmed by the Edge Function).
+4. Phone provider: OFF. The employee phone field remains contact information only; no SMS/Twilio is used.
+
+C. EDGE FUNCTION SECRETS
+Ensure these are available to the Edge Function (do not share their values):
+- SUPABASE_URL
+- SUPABASE_ANON_KEY
+- SUPABASE_SERVICE_ROLE_KEY (server-side secret only)
+The service-role secret must belong to MICOMATE Central.
+
+D. DEPLOY EDGE FUNCTION (from the extracted MICOMATE project folder)
+Run:
+npx supabase login
+npx supabase link --project-ref jrbojdigifgbxrgldbkt
+npx supabase functions deploy create-worker-account --project-ref jrbojdigifgbxrgldbkt --use-api
+
+E. DEPLOY FRONTEND
+Upload these files together to the same GitHub Pages deployment:
+- index.html
+- app.js
+- styles.css
+- config.js
+Do not upload service-role keys.
+
+F. TEST ONE WORKER FIRST
+1. Sign in as the existing MICOMATE admin using admin email + password.
+2. Open Employees → Create login for one active worker.
+3. Enter that worker's own email and a temporary password (8+ characters).
+4. If that employee had a legacy phone Auth user, the function attempts to find it using the employee's stored contact phone and migrate that same user to email/password.
+5. Sign out and test worker email + password login.
+6. Confirm the worker can see only their own portal data and assigned orders.
+
+EXPECTED BEHAVIOUR
+- Worker login is email + password only.
+- Employee contact phone stays in mimo_employees.phone; it is not used as the login identifier.
+- Existing employee, order, attendance, payroll and payment rows are not deleted.
+- If the phone-matched legacy Auth user and entered email both point to different Auth users, the Function refuses to link either automatically. Review manually rather than risk linking someone else's account.
+
+TROUBLESHOOTING
+- "Employee email column missing": run WORKER_EMAIL_LOGIN_MIGRATION.sql in the correct central project.
+- "permission denied for table profiles": rerun/check the service_role grants in the migration.
+- "email already registered": only a phone-matched legacy account or a known worker account can be reused automatically; do not delete an unrelated Auth user to force it.
+- If deploy fails with Docker warning, use the --use-api command above. Verify the project ref exactly before deploy.
+
+This bundle has been syntax-checked locally, but it has not been live-deployed or tested against your Supabase project. Do one worker test before rolling it out to everyone.
