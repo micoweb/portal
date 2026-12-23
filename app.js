@@ -2462,7 +2462,7 @@ async function updateWebsiteStock(id, productId) {
 
     let recipeEditId = null;
     let recipeExistingImageUrl = null;
-    function editRecipe(id){const r=data.recipes.find(x=>x.id===id);if(!r)return;openForm('recipe');recipeEditId=id;recipeExistingImageUrl=r.image_url||null;$('#modalTitle').textContent='Edit package recipe';$('#fName').value=r.name||'';$('#fCode').value=r.code||'';$('#fPrice').value=r.selling_price||0;$('#fDesc').value=r.description||'';const img=$('#recipeImagePreview');if(img&&r.image_url){img.src=r.image_url;img.style.display='block';}$('#recipeLines').innerHTML='';(r.items||[]).forEach(item=>{const line=recipeLine();$('#recipeLines').insertAdjacentHTML('beforeend',line);const el=$('#recipeLines').lastElementChild;el.querySelector('.rProduct').value=item.stock_item_id||'';el.querySelector('.rQty').value=item.quantity||1;});}
+    function editRecipe(id){const r=data.recipes.find(x=>x.id===id);if(!r)return;openForm('recipe');recipeEditId=id;recipeExistingImageUrl=r.image_url||null;$('#modalTitle').textContent='Edit package recipe';$('#fName').value=r.name||'';$('#fCode').value=r.code||'';$('#fPrice').value=r.selling_price||0;$('#fDeliveryCharge').value=r.delivery_charge??0;$('#fDesc').value=r.description||'';const img=$('#recipeImagePreview');if(img&&r.image_url){img.src=r.image_url;img.style.display='block';}$('#recipeLines').innerHTML='';(r.items||[]).forEach(item=>{const line=recipeLine();$('#recipeLines').insertAdjacentHTML('beforeend',line);const el=$('#recipeLines').lastElementChild;el.querySelector('.rProduct').value=item.stock_item_id||'';el.querySelector('.rQty').value=item.quantity||1;});}
 
     function recipes() {
         return `
@@ -2475,7 +2475,7 @@ async function updateWebsiteStock(id, productId) {
                     <div class="panel-head">
                         <div>
                             ${r.image_url ? `<img src="${esc(r.image_url)}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:12px;float:left;margin:0 14px 8px 0">` : ''}<h3>${esc(r.name)} ${r.code ? `<small>(${esc(r.code)})</small>` : ''}</h3>
-                            <p>${esc(r.description || 'No description')} · ${money(r.selling_price)}</p>
+                            <p>${esc(r.description || 'No description')} · Selling ${money(r.selling_price)} · Delivery ${money(r.delivery_charge||0)}</p>
                         </div>
                         <div class="toolbar"><button class="btn btn-light" onclick="editRecipe('${r.id}')">Edit</button>${pill(r.active ? 'Active' : 'Inactive')}</div>
                     </div>
@@ -2521,7 +2521,6 @@ async function updateWebsiteStock(id, productId) {
         const myPayments=(data.payrollPayments||[]).filter(x=>x.employee_id===employee.id);
         return `<div class="grid stats">${stat('Assigned orders',m.orderCount,'This month')}${stat('Target progress',m.target?progress+'%':'Not set',m.target?`${m.orderCount} / ${m.target} orders`:'Ask admin to set a target')}${stat('Worked days',m.workedDays,`${absent} recorded absent days`)}${stat('Expected salary',money(expected),'Current estimate')}</div>
         <div class="grid cards-2"><div class="panel"><div class="panel-head"><div><h3>My monthly performance</h3><p>${esc(employee.full_name)} · ${esc(employee.worker_code||'')}</p></div></div><div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div><p>${progress}% of monthly order target</p><p>Assigned orders: <b>${m.orderCount}</b></p><p>Target: <b>${m.target||'Not set'}</b></p></div><div class="panel"><h3>My earnings</h3><p>Monthly base: ${money(item?.monthly_base??m.monthly)}</p><p>Worked days pay: ${money(Number(item?.worked_days??m.workedDays)*Number(item?.daily_rate??m.daily))}</p><p>Order commission: ${money(item?.commission_total??m.commission)}</p><p>Approved overtime: ${money(item?.overtime_total??m.overtimePay)}</p><h2>${money(expected)}</h2><p>${pill(item?.status||'Estimated / Not generated')}</p>${item?`<button class="btn btn-light" onclick="printPaysheet('${item.id}','${employee.id}')">Generate paysheet / PDF</button>`:''}</div></div>
-        ${panel('My assigned orders','Enter the courier waybill directly here. Your worker assignment is saved separately from the order description.',table(['ORDER','DATE','PACKAGE','COD','STATUS','WAYBILL'],m.orders.map(o=>`<tr><td>${esc(o.order_no||o.id)}</td><td>${String(o.created_at||'').slice(0,10)}</td><td>${esc(data.recipes.find(r=>r.id===o.recipe_id)?.name||'Not matched')}</td><td>${money(o.cod)}</td><td>${pill(o.status||'Assigned')}</td><td>${esc(o.waybill_number||'Not entered')} <button class="btn btn-light btn-sm" onclick="workerSaveWaybill('${o.id}')">${o.waybill_number?'Update':'Enter waybill'}</button></td></tr>`).join('')))}
         ${panel('My overtime','Approved and pending overtime sessions.',table(['DATE','TIME','HOURS','AMOUNT','STATUS'],data.overtime.filter(x=>x.employee_id===employee.id&&x.overtime_date?.startsWith(key)).map(x=>`<tr><td>${esc(x.overtime_date)}</td><td>${esc(x.start_time)} – ${esc(x.end_time)}</td><td>${Number(x.hours||0).toFixed(2)}</td><td>${money(x.amount)}</td><td>${pill(x.status)}</td></tr>`).join('')))}
         ${panel('My attendance','This month attendance records.',table(['DATE','CHECK IN','CHECK OUT','STATUS'],myAttendance.map(a=>`<tr><td>${esc(a.work_date)}</td><td>${a.check_in?new Date(a.check_in).toLocaleTimeString():'—'}</td><td>${a.check_out?new Date(a.check_out).toLocaleTimeString():'—'}</td><td>${pill(a.status)}</td></tr>`).join('')))}
         ${panel('Salary history & bank receipts','Your paysheets and payment receipts.',table(['MONTH','ORDERS','WORKED DAYS','NET PAY','STATUS','RECEIPT'],data.payrollItems.filter(x=>x.employee_id===employee.id).map(x=>{const payment=myPayments.find(p=>p.payroll_item_id===x.id);return `<tr><td>${esc(x.month_key)}</td><td>${x.order_count}</td><td>${x.worked_days}</td><td>${money(x.net_pay)}</td><td>${pill(x.status)}</td><td>${payment?.receipt_path?`<button class="btn btn-light btn-sm" onclick="openPayrollReceipt('${esc(payment.receipt_path)}')">View bank receipt</button>`:'—'} <button class="btn btn-light btn-sm" onclick="printPaysheet('${x.id}','${employee.id}')">Paysheet</button></td></tr>`}).join('')))}
@@ -2812,7 +2811,12 @@ async function updateWebsiteStock(id, productId) {
 
                         <div class="field">
                             <label>SELLING PRICE (LKR)</label>
-                            <input id="fPrice" type="number" value="0">
+                            <input id="fPrice" type="number" min="0" step="0.01" value="0">
+                        </div>
+                        <div class="field">
+                            <label>PACKAGE DELIVERY CHARGE (LKR)</label>
+                            <input id="fDeliveryCharge" type="number" min="0" step="0.01" value="0" placeholder="e.g. 420">
+                           
                         </div>
 
                         <div class="field full">
@@ -2969,13 +2973,14 @@ async function updateWebsiteStock(id, productId) {
 
             if (t === 'recipe') {
                 const name=$('#fName').value.trim(); if(!name) throw new Error('Enter a package name.');
+                const packageDelivery=Number($('#fDeliveryCharge').value||0);if(!Number.isFinite(packageDelivery)||packageDelivery<0)throw new Error('Package delivery charge must be a valid non-negative amount.');
                 const lines=[...document.querySelectorAll('.recipe-line')].map(x=>({stock_item_id:x.querySelector('.rProduct').value,quantity:Number(x.querySelector('.rQty').value)})).filter(x=>x.stock_item_id);
                 if(!lines.length) throw new Error('Add at least one Books Corner stock item.');
                 if(lines.some(x=>!Number.isInteger(x.quantity)||x.quantity<1)) throw new Error('Enter valid item quantities.');
                 const imageFile=$('#recipeImageFile')?.files?.[0]||null; const imageUrl=imageFile?await uploadRecipeImage(imageFile):(recipeExistingImageUrl||null);
                 let r, error;
-                if(recipeEditId){const result=await central.from('mimo_package_recipes').update({name,code:$('#fCode').value.trim()||null,selling_price:Number($('#fPrice').value||0),description:$('#fDesc').value.trim(),image_url:imageUrl}).eq('id',recipeEditId).select().single();r=result.data;error=result.error;if(error)throw error;const del=await central.from('mimo_recipe_items').delete().eq('recipe_id',r.id);if(del.error)throw del.error;}
-                else {const result=await central.from('mimo_package_recipes').insert({name,code:$('#fCode').value.trim()||null,selling_price:Number($('#fPrice').value||0),description:$('#fDesc').value.trim(),image_url:imageUrl}).select().single();r=result.data;error=result.error;if(error)throw error;}
+                if(recipeEditId){const result=await central.from('mimo_package_recipes').update({name,code:$('#fCode').value.trim()||null,selling_price:Number($('#fPrice').value||0),delivery_charge:Number($('#fDeliveryCharge').value||0),description:$('#fDesc').value.trim(),image_url:imageUrl}).eq('id',recipeEditId).select().single();r=result.data;error=result.error;if(error)throw error;const del=await central.from('mimo_recipe_items').delete().eq('recipe_id',r.id);if(del.error)throw del.error;}
+                else {const result=await central.from('mimo_package_recipes').insert({name,code:$('#fCode').value.trim()||null,selling_price:Number($('#fPrice').value||0),delivery_charge:Number($('#fDeliveryCharge').value||0),description:$('#fDesc').value.trim(),image_url:imageUrl}).select().single();r=result.data;error=result.error;if(error)throw error;}
                 const ins=await central.from('mimo_recipe_items').insert(lines.map(x=>({recipe_id:r.id,stock_item_id:x.stock_item_id,quantity:x.quantity})));if(ins.error)throw ins.error;
                 await audit(recipeEditId?'UPDATE_RECIPE':'CREATE_RECIPE','recipe',r.id);recipeEditId=null;recipeExistingImageUrl=null;closeModal();await refreshAll();toast('Recipe saved. Stock was not changed.');return;
             }
@@ -3097,8 +3102,54 @@ async function updateWebsiteStock(id, productId) {
         }
     }
 
-    async function assignOrder(id){const o=data.orders.find(x=>x.id===id);if(!o)return;const code=o.worker_code||'',worker=data.employees.find(e=>(e.worker_code||'').toUpperCase()===code.toUpperCase());$('#modalEyebrow').textContent='ORDER & PROFIT ASSIGNMENT';$('#modalTitle').textContent=`Assign ${o.waybill_number||o.order_no||'order'}`;$('#modalBody').innerHTML=`<div class="notice">Recipe is optional for worker assignment. Missing recipe or cost data will leave commission as Profit Pending. Assignment never deducts stock.</div><div class="field"><label>PACKAGE RECIPE</label><select id="assignRecipe"><option value="">Not matched / unknown</option>${data.recipes.filter(r=>r.active).map(r=>`<option value="${r.id}" ${o.recipe_id===r.id?'selected':''}>${esc(r.name)} ${r.code?`(${esc(r.code)})`:''}</option>`).join('')}</select></div><div class="field"><label>WORKER</label><select id="assignWorker"><option value="">Unassigned</option>${data.employees.filter(e=>e.active).map(e=>`<option value="${e.id}" ${worker?.id===e.id||o.assigned_employee===e.id?'selected':''}>${esc(e.full_name)} — ${esc(e.worker_code||'')}</option>`).join('')}</select></div><div class="form-grid"><div class="field"><label>DELIVERY COST OVERRIDE (LKR, blank = business default)</label><input id="assignDeliveryCost" type="number" min="0" step="0.01" value="${o.delivery_cost==null?'':Number(o.delivery_cost)}"></div><div class="field"><label>OTHER DIRECT COSTS (LKR)</label><input id="assignOtherCosts" type="number" min="0" step="0.01" value="${Number(o.other_direct_costs||0)}"></div></div><div class="field"><label>ORDER DESCRIPTION</label><textarea readonly rows="3">${esc(o.description||'')}</textarea></div><div class="modal-actions"><button class="btn btn-light" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveOrderAssignment('${o.id}')">Save assignment</button></div>`;}
-    async function saveOrderAssignment(id){try{const recipeId=$('#assignRecipe').value||null,employeeId=$('#assignWorker').value||null,deliveryRaw=$('#assignDeliveryCost').value.trim(),other=Number($('#assignOtherCosts').value||0);const delivery=deliveryRaw===''?null:Number(deliveryRaw);if((delivery!==null&&(!Number.isFinite(delivery)||delivery<0))||!Number.isFinite(other)||other<0)throw new Error('Direct costs must be valid non-negative amounts.');const {error}=await central.from('mimo_orders').update({recipe_id:recipeId,assigned_employee:employeeId,delivery_cost:delivery,other_direct_costs:other,stock_deducted:false,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await audit('ASSIGN_ORDER','order',id,{recipe_id:recipeId,employee_id:employeeId,delivery_cost:delivery,other_direct_costs:other,stock_deducted:false});closeModal();await refreshAll();toast('Order assignment and direct costs saved.');}catch(e){toast('Assignment failed: '+e.message);}}
+    function assignmentManualLine(){
+        const items=getRecipeInventoryItems();
+        return `<div class="form-grid assign-manual-line" style="align-items:end;margin:8px 0"><div class="field"><label>STOCK ITEM</label><select class="assign-stock-item"><option value="">Select item</option>${items.map(x=>`<option value="${esc(String(x.id))}">${esc(x.name)} · Available ${Number(x.quantity||0)}</option>`).join('')}</select></div><div class="field"><label>QTY</label><input class="assign-stock-qty" type="number" min="1" step="1" value="1"></div><div class="field"><button type="button" class="btn btn-light" onclick="this.closest('.assign-manual-line').remove()">Remove</button></div></div>`;
+    }
+    function addAssignmentManualLine(){const box=$('#assignManualItems');if(box)box.insertAdjacentHTML('beforeend',assignmentManualLine());}
+    async function assignOrder(id){
+        const o=data.orders.find(x=>String(x.id)===String(id));
+        if(!o){toast('Order not found. Refresh the page and try again.');return;}
+        const code=o.worker_code||'';
+        const worker=data.employees.find(e=>normalizeWorkerCode(e.worker_code)===normalizeWorkerCode(code));
+        const autoRecipe=findRecipeForOrder(o);
+        const selectedRecipe=o.recipe_id||autoRecipe?.id||'';
+        $('#modalEyebrow').textContent='ORDER & STOCK ASSIGNMENT';
+        $('#modalTitle').textContent=`Assign ${o.waybill_number||o.order_no||'order'}`;
+        $('#modalBody').innerHTML=`
+          <div class="notice">Select the worker and package recipe. If no recipe matches, leave it blank and manually select the stock items below. Stock is deducted only once, after the database confirms the assignment.</div>
+          <div class="field"><label>PACKAGE RECIPE</label><select id="assignRecipe"><option value="">No recipe / manual item selection</option>${data.recipes.filter(r=>r.active).map(r=>`<option value="${r.id}" ${selectedRecipe===r.id?'selected':''}>${esc(r.name)} ${r.code?`(${esc(r.code)})`:''} · Rs. ${Number(r.selling_price||0).toLocaleString('en-LK')}</option>`).join('')}</select></div>
+          <div class="field"><label>WORKER</label><select id="assignWorker"><option value="">Unassigned</option>${data.employees.filter(e=>e.active).map(e=>`<option value="${e.id}" ${worker?.id===e.id||o.assigned_employee===e.id?'selected':''}>${esc(e.full_name)} — ${esc(e.worker_code||'')}</option>`).join('')}</select></div>
+          <div class="form-grid"><div class="field"><label>DELIVERY CHARGE (LKR)</label><input id="assignDeliveryCost" type="number" min="0" step="0.01" value="${o.delivery_cost==null?'':Number(o.delivery_cost)}"></div><div class="field"><label>OTHER DIRECT COSTS (LKR)</label><input id="assignOtherCosts" type="number" min="0" step="0.01" value="${Number(o.other_direct_costs||0)}"></div></div>
+          <div class="field"><label>MANUAL STOCK ITEMS (use only when no recipe is selected)</label><div id="assignManualItems"></div><button type="button" class="btn btn-light" onclick="addAssignmentManualLine()">＋ Add stock item</button></div>
+          <div class="field"><label>ORDER DESCRIPTION</label><textarea readonly rows="3">${esc(o.description||'')}</textarea></div>
+          ${o.stock_deducted?'<div class="notice">Stock has already been deducted for this order. You can change the worker, but the package recipe cannot be changed and stock will not be deducted again.</div>':''}
+          <div class="modal-actions"><button class="btn btn-light" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveOrderAssignment('${o.id}')">Save assignment & deduct stock</button></div>`;
+        $('#modalBackdrop').classList.add('open');
+    }
+    async function saveOrderAssignment(id){
+        try{
+            const recipeId=$('#assignRecipe').value||null,employeeId=$('#assignWorker').value||null;
+            const deliveryRaw=$('#assignDeliveryCost').value.trim(),other=Number($('#assignOtherCosts').value||0);
+            const order=data.orders.find(x=>String(x.id)===String(id));
+            const selectedRecipe=recipeId?data.recipes.find(r=>String(r.id)===String(recipeId)):null;
+            const businessCode=order?.source==='Books Corner'?'BC':order?.source==='Tecwise'?'TW':null;
+            const businessDefault=Number(data.businessSettings.find(x=>x.business_code===businessCode)?.delivery_charge||0);
+            const delivery=deliveryRaw===''?(selectedRecipe?.delivery_charge!=null?Number(selectedRecipe.delivery_charge):businessDefault):Number(deliveryRaw);
+            if((delivery!==null&&(!Number.isFinite(delivery)||delivery<0))||!Number.isFinite(other)||other<0)throw new Error('Direct costs must be valid non-negative amounts.');
+            const manualItems=[...document.querySelectorAll('.assign-manual-line')].map(line=>({item_id:line.querySelector('.assign-stock-item').value,quantity:Number(line.querySelector('.assign-stock-qty').value)})).filter(x=>x.item_id);
+            if(!recipeId&&!manualItems.length&&data.orders.find(x=>String(x.id)===String(id))?.source!=='Tecwise')throw new Error('Select a package recipe or add manual stock items.');
+            if(recipeId&&manualItems.length)throw new Error('Choose either a package recipe OR manual stock items, not both.');
+            if(manualItems.some(x=>!Number.isInteger(x.quantity)||x.quantity<1))throw new Error('Manual stock quantities must be whole numbers greater than zero.');
+            const {data:result,error}=await central.rpc('mimo_assign_order_and_deduct_stock',{
+                p_order_id:id,p_recipe_id:recipeId,p_employee_id:employeeId,p_delivery_cost:delivery,p_other_direct_costs:other,p_manual_items:manualItems
+            });
+            if(error)throw error;
+            await audit('ASSIGN_ORDER','order',id,{recipe_id:recipeId,employee_id:employeeId,delivery_cost:delivery,other_direct_costs:other,result});
+            closeModal();await refreshAll();toast(result?.stock_deducted?'Assignment saved and recipe stock deducted.':'Assignment saved. No stock deduction was required.');
+        }catch(e){toast('Assignment failed: '+(e.message||String(e)));}
+    }
+
 
     function normalizeMatch(v){return String(v||'').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
     function parseOrderMoney(value){
@@ -4317,6 +4368,7 @@ async function updateWebsiteStock(id, productId) {
     window.assignOrder = assignOrder;
     window.editRecipe = editRecipe;
     window.saveOrderAssignment = saveOrderAssignment;
+    window.addAssignmentManualLine = addAssignmentManualLine;
     window.deleteOrder = deleteOrder;
     window.toggleOrderSelection = toggleOrderSelection;
     window.toggleAllOrders = toggleAllOrders;

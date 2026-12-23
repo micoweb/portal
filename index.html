@@ -1,58 +1,116 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MICOMATE — Central Business Portal</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MICOMATE — Central Business Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
+
 <body>
-<div id="loginGate" class="login-gate"><form id="loginForm" class="login-card"><div class="brand-mark">M</div><div class="login-kicker">CENTRAL BUSINESS OS</div><h1>Welcome back.</h1><p>Sign in to your MICOMATE workspace.</p><label>Email address</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="you@example.com"><label>Password</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password"><button class="btn btn-primary" id="loginButton" type="submit">Sign in securely</button><div id="loginMessage" class="login-message"></div></form></div>
-<div class="app-shell" id="appShell" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand"><div class="brand-mark">M</div><div><b>MICOMATE</b><small>BUSINESS OS</small></div></div>
-    <div class="workspace"><span class="live-dot"></span><span>Central workspace</span><span class="chev">⌄</span></div>
-    <div class="nav-label">WORKSPACE</div>
-    <nav id="nav">
-      <button class="nav-item active" data-page="overview"><i>◫</i>Overview</button>
-      <button class="nav-item" data-page="orders"><i>▤</i>Orders <span class="nav-count" id="pendingCount">0</span></button>
-      <button class="nav-item" data-page="inventory"><i>▦</i>Inventory</button>
-      <button class="nav-item" data-page="websites"><i>⌘</i>Websites</button>
-      <button class="nav-item" data-page="employees"><i>♙</i>Employees</button>
-      <button class="nav-item" data-page="attendance"><i>◷</i>Attendance</button>
-      <button class="nav-item" data-page="payroll"><i>＄</i>Payroll</button>
-      <button class="nav-item" data-page="finance"><i>＄</i>Finance</button>
-      <button class="nav-item" data-page="reports"><i>▥</i>Reports</button>
-      <button class="nav-item" data-page="recipes"><i>▧</i>Package recipes</button>
-      <button class="nav-item" data-page="returns"><i>↶</i>Returns</button>
-      <button class="nav-item" data-page="worker"><i>♙</i>Worker portal</button>
-    </nav>
-    <div class="nav-label management-label">MANAGEMENT</div>
-    <nav>
-      <button class="nav-item" data-page="access"><i>♧</i>Access control</button>
-      <button class="nav-item" data-page="settings"><i>⚙</i>Settings</button>
-    </nav>
-    <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Need a hand?</b><p>Manage your business from one place.</p><a href="README.txt">Setup guide ↗</a></div>
-      <div class="profile"><div class="avatar" id="profileAvatar">MI</div><div><b id="profileName">MICOMATE Admin</b><small id="profileRole">Administrator</small></div><button class="dots" id="signOutBtn" title="Sign out">↪</button></div>
+  <div id="loginGate" class="login-gate">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">M</div>
+      <div class="login-kicker">CENTRAL BUSINESS OS</div>
+      <h1>Welcome back.</h1>
+      <p>Sign in to your MICOMATE workspace.</p><label>Email address</label><input id="loginEmail" type="email" required
+        autocomplete="username" placeholder="you@example.com"><label>Password</label><input id="loginPassword"
+        type="password" required autocomplete="current-password" placeholder="Your password"><button
+        class="btn btn-primary" id="loginButton" type="submit">Sign in securely</button>
+      <div id="loginMessage" class="login-message"></div>
+    </form>
+  </div>
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div><b>MICOMATE</b><small>BUSINESS OS</small></div>
+      </div>
+      <div class="workspace"><span class="live-dot"></span><span>Central workspace</span><span class="chev">⌄</span>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav id="nav">
+        <button class="nav-item active" data-page="overview"><i>◫</i>Overview</button>
+        <button class="nav-item" data-page="orders"><i>▤</i>Orders <span class="nav-count"
+            id="pendingCount">0</span></button>
+        <button class="nav-item" data-page="inventory"><i>▦</i>Inventory</button>
+        <button class="nav-item" data-page="websites"><i>⌘</i>Websites</button>
+        <button class="nav-item" data-page="employees"><i>♙</i>Employees</button>
+        <button class="nav-item" data-page="attendance"><i>◷</i>Attendance</button>
+        <button class="nav-item" data-page="payroll"><i>＄</i>Payroll</button>
+        <button class="nav-item" data-page="finance"><i>＄</i>Finance</button>
+        <button class="nav-item" data-page="reports"><i>▥</i>Reports</button>
+        <button class="nav-item" data-page="recipes"><i>▧</i>Package recipes</button>
+        <button class="nav-item" data-page="returns"><i>↶</i>Returns</button>
+        <button class="nav-item" data-page="worker"><i>♙</i>Worker portal</button>
+      </nav>
+      <div class="nav-label management-label">MANAGEMENT</div>
+      <nav>
+        <button class="nav-item" data-page="access"><i>♧</i>Access control</button>
+        <button class="nav-item" data-page="settings"><i>⚙</i>Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <div class="help-icon">✦</div><b>Need a hand?</b>
+          <p>Manage your business from one place.</p><a href="README.txt">Setup guide ↗</a>
+        </div>
+        <div class="profile">
+          <div class="avatar" id="profileAvatar">MI</div>
+          <div><b id="profileName">MICOMATE Admin</b><small id="profileRole">Administrator</small></div><button
+            class="dots" id="signOutBtn" title="Sign out">↪</button>
+        </div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button>
+        <div class="crumb">Workspace <span>/</span> <b id="pageCrumb">Overview</b></div>
+        <div class="top-actions">
+          <div class="quick-hotbar" aria-label="Quick actions"><button class="quick-hot" id="quickRestockBtn"
+              title="Quick restock">＋ Restock</button><button class="quick-hot" id="quickReturnBtn"
+              title="Record return">↶ Return</button><button class="quick-hot" id="quickOrderBtn" title="Manual order">＋
+              Order</button><button class="quick-hot" id="quickWorkerOrderBtn" title="Worker order">♙ Worker
+              order</button><button class="quick-hot" id="quickExpenseBtn" title="Add expense">＄ Expense</button></div>
+          <div class="connection" id="connectionState"><span></span> Demo mode</div><button class="icon-btn"
+            title="Notifications" id="notifyBtn">♧<em></em></button>
+ 
+        </div>
+      </header>
+      <section class="content">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow" id="eyebrow">YOUR BUSINESS AT A GLANCE</div>
+            <h1 id="pageTitle">Good morning<span class="title-dot">.</span></h1>
+            <p id="pageDesc">Here’s what’s happening across your businesses today.</p>
+          </div>
+          <div class="head-actions"><button class="btn btn-light" id="exportBtn">↓ Export report</button><button
+              class="btn btn-primary" id="quickAddBtn">＋ Quick action</button></div>
+        </div>
+        <div id="pageContent"></div>
+        <footer>MICOMATE Business OS <span>•</span> Central management workspace</footer>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modal">
+      <div class="modal-head">
+        <div><small id="modalEyebrow">QUICK ACTION</small>
+          <h2 id="modalTitle">Add new</h2>
+        </div><button class="icon-btn" id="modalClose">×</button>
+      </div>
+      <div id="modalBody"></div>
     </div>
-  </aside>
-  <main class="main">
-    <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="crumb">Workspace <span>/</span> <b id="pageCrumb">Overview</b></div>
-      <div class="top-actions"><div class="quick-hotbar" aria-label="Quick actions"><button class="quick-hot" id="quickRestockBtn" title="Quick restock">＋ Restock</button><button class="quick-hot" id="quickReturnBtn" title="Record return">↶ Return</button><button class="quick-hot" id="quickOrderBtn" title="Manual order">＋ Order</button><button class="quick-hot" id="quickWorkerOrderBtn" title="Worker order">♙ Worker order</button><button class="quick-hot" id="quickExpenseBtn" title="Add expense">＄ Expense</button></div><div class="connection" id="connectionState"><span></span> Demo mode</div><button class="icon-btn" title="Notifications" id="notifyBtn">♧<em></em></button><div class="top-avatar">SA</div></div>
-    </header>
-    <section class="content">
-      <div class="page-head"><div><div class="eyebrow" id="eyebrow">YOUR BUSINESS AT A GLANCE</div><h1 id="pageTitle">Good morning<span class="title-dot">.</span></h1><p id="pageDesc">Here’s what’s happening across your businesses today.</p></div><div class="head-actions"><button class="btn btn-light" id="exportBtn">↓ Export report</button><button class="btn btn-primary" id="quickAddBtn">＋ Quick action</button></div></div>
-      <div id="pageContent"></div>
-      <footer>MICOMATE Business OS <span>•</span> Central management workspace</footer>
-    </section>
-  </main>
-</div>
-<div class="toast" id="toast"></div>
-<div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modal"><div class="modal-head"><div><small id="modalEyebrow">QUICK ACTION</small><h2 id="modalTitle">Add new</h2></div><button class="icon-btn" id="modalClose">×</button></div><div id="modalBody"></div></div></div>
-<script src="config.js"></script>
-<script src="app.js"></script>
-</body></html>
+  </div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
